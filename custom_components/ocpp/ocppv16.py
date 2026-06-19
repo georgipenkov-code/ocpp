@@ -291,7 +291,7 @@ class ChargePoint(cp):
         req = call.GetConfiguration(key=[ckey.supported_feature_profiles.value])
         resp = await self.call(req)
         try:
-            feature_list = (resp.configuration_key[0][om.value.value]).split(",")
+            feature_list = (resp.configuration_key[0][om.value.value]).replace(";", ",").split(",")
         except (IndexError, KeyError, TypeError):
             feature_list = [""]
         if feature_list[0] == "":
@@ -442,7 +442,10 @@ class ChargePoint(cp):
             _LOGGER.debug("Charging rate unit not reported; assuming Amps")
             units_resp = om.current.value
 
-        use_amps = om.current.value in units_resp
+        use_amps = (
+            ChargingRateUnitType.amps.value in str(units_resp).replace(" ", "").split(",")
+            or om.current.value in str(units_resp).replace(" ", "").split(",")
+        )
         limit_value = float(limit_amps if use_amps else limit_watts)
         units_value = (
             ChargingRateUnitType.amps.value
